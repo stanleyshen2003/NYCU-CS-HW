@@ -1,0 +1,30 @@
+% ===========================================================================
+\section{Data Sources and Component Mapping}\label{sec:sources}
+
+Every signature in our database originates from a public, network-fetched
+source. No signature data is hardcoded in the repository. All artifacts
+are built deterministically by \texttt{build\_sigdb.py} using dedicated
+fetch scripts. Table~\ref{tab:sources} maps each source to its detector
+and artifact; Figure~\ref{fig:provenance} shows the complete data flow.
+
+\begin{table}[b]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Source} & \textbf{Fields used} & \textbf{Detector} & \textbf{Artifact} & \textbf{Fetch script} \\
+\midrule
+MalwareBazaar CSV  & SHA256, MD5, TLSH, family & \texttt{signature\_db}, \texttt{tlsh} & \texttt{hashes.json}, \texttt{tlsh\_ref.json} & \texttt{fetch\_malwarebazaar.py} \\
+ClamAV \texttt{main.hdb} & MD5 only & \texttt{signature\_db} (MD5 path) & \texttt{md5\_only.json} & \texttt{fetch\_clamav.py} \\
+ClamAV \texttt{main.ndb} & Hex byte patterns & \texttt{pattern\_db} & \texttt{patterns.json} & \texttt{fetch\_clamav\_ndb.py} \\
+YARA-Forge Core & YARA rules & \texttt{yara} & \texttt{yara\_rules.cache} & \texttt{fetch\_yara\_forge.py} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Public sources, detectors, and artifacts under \texttt{data/sigdb/}.}
+\label{tab:sources}
+\end{table}
+
+\input{figures/fig-provenance}
+

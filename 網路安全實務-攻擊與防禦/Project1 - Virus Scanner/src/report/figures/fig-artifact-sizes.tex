@@ -1,0 +1,46 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  % Horizontal bar chart — artifact sizes
+  % Max value = 183.9 MB; scale so max bar fits nicely
+  \def\scale{0.045}  % cm per MB
+  \def\barh{0.5}     % bar height
+  \def\gap{1.05}     % vertical gap between bars
+  \def\descx{8.8}    % fixed x position for all size labels + descriptions
+
+  % Data (bottom to top): name / size / color / description
+  \foreach \name/\sz/\col/\desc [count=\i from 0] in {
+    \texttt{hashes.bloom}/2.3/black!18/Bloom filter over hashes.json keys,
+    \texttt{md5\_only.json}/3.0/yellow!50/MD5-only entries from ClamAV main.hdb,
+    \texttt{hashes.json}/183.9/teal!80!black/SHA256-keyed signatures from MalwareBazaar%
+  } {
+    \pgfmathsetmacro{\ypos}{\i * \gap}
+    \pgfmathsetmacro{\barw}{\sz * \scale}
+    % bar
+    \fill[\col] (0, \ypos) rectangle (\barw, \ypos + \barh);
+    \draw[black!60, thin] (0, \ypos) rectangle (\barw, \ypos + \barh);
+    % label (left of bar)
+    \node[anchor=east, font=\footnotesize] at (-0.15, \ypos + \barh/2) {\name};
+    % size label (fixed x, always right of all bars)
+    \node[anchor=west, font=\footnotesize\bfseries]
+      at (\descx, \ypos + \barh/2 + 0.1) {\sz\,MB};
+    % description (below size, same fixed x)
+    \node[anchor=west, font=\scriptsize, text=black!65]
+      at (\descx, \ypos + \barh/2 - 0.2) {\desc};
+  }
+
+  % x-axis grid lines
+  \draw[black!50, thin] (0, -0.15) -- (0, 2*\gap + \barh + 0.15);
+  \foreach \x in {0, 50, 100, 150} {
+    \pgfmathsetmacro{\xpos}{\x * \scale}
+    \draw[black!20, thin] (\xpos, -0.15) -- (\xpos, 2*\gap + \barh + 0.15);
+    \node[anchor=north, font=\scriptsize, text=black!60] at (\xpos, -0.2) {\x};
+  }
+  \node[anchor=north, font=\scriptsize] at ({75*\scale}, -0.55) {Size on disk (MB)};
+
+\end{tikzpicture}
+\caption{Hash-identity artifacts on disk. The Bloom filter at 2.3\,MB
+is 1.2\,\% of the size of the HashMap it gates, yet rejects 99\,\% of
+clean-file probes without ever loading the 183.9\,MB table.}
+\label{fig:sizes}
+\end{figure}

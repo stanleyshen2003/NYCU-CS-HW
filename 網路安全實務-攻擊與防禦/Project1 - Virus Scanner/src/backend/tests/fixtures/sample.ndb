@@ -1,0 +1,8 @@
+# Sample ClamAV .ndb fixture for tests
+TestFixed.Pattern.A:0:*:deadbeef
+TestFixed.Pattern.B:1:*:cafebabe1234
+TestSplit.Pattern.C:0:*:dead*beef
+TestSplit.Pattern.D:7:*:ab*cd*ef
+TestUnsupported.QQ:0:*:de??beef
+TestUnsupported.Range:0:*:de{4}beef
+TestSkippedType.GIF:5:*:474946383961

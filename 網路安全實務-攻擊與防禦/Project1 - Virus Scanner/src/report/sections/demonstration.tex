@@ -1,0 +1,99 @@
+% ===========================================================================
+\section{Demonstration}\label{sec:demo}
+
+We demonstrate the scanner against \texttt{demo/eicar-complex.zip}, a
+42\,KB upload fixture that hides the canonical 68-byte EICAR test file
+inside a nested directory structure --- as required by the project
+brief --- and additionally exercises every tier the scanner can assign
+at practical sizes, every signature detector that has a public hit on
+EICAR, and the heuristic path that catches encrypted content no
+signature ever could. The fixture is built by
+\texttt{demo/build\_complex\_zip.py} from public data only; no
+signature, hash, or rule literal is checked into the repository.
+
+\subsection{Fixture layout}
+
+After the upload endpoint validates the outer archive and the
+recursive unpacker (\texttt{extract\_nested\_zips}) has replaced each
+nested \texttt{.zip} file with a directory of the same name, the
+extracted tree contains five files:
+
+\begin{codebox}
+zip://eicar-complex.zip\\
+\hspace*{0.5em}|-- 00-readme.txt\\
+\hspace*{0.5em}|-- 10-known-bad/eicar.txt\\
+\hspace*{0.5em}|-- 20-nested/outer.zip/deeper.zip/eicar-buried.txt\\
+\hspace*{0.5em}|-- 20-nested/outer.zip/locked.zip\\
+\hspace*{0.5em}`-- 30-encrypted/payload.aes
+\end{codebox}
+
+\subsection{Scan results}
+
+Every row lands in its expected tier:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.40\linewidth}lp{0.32\linewidth}@{}}
+\toprule
+\textbf{File} & \textbf{Tier} & \textbf{Evidence fired} \\
+\midrule
+\texttt{00-readme.txt} & \texttt{clean} & (none) \\
+\texttt{10-known-bad/eicar.txt} & \texttt{high} &
+  \texttt{signature\_db} IDENTITY + \texttt{yara} CONTENT \\
+\texttt{outer.zip/deeper.zip/eicar-buried.txt} & \texttt{high} &
+  \texttt{signature\_db} IDENTITY + \texttt{yara} CONTENT \\
+\texttt{outer.zip/locked.zip} & \texttt{suspicious} &
+  \texttt{entropy} ANOMALY \\
+\texttt{30-encrypted/payload.aes} & \texttt{suspicious} &
+  \texttt{entropy} ANOMALY \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{What each row demonstrates}
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=0.3em]
+  \item \textbf{\texttt{00-readme.txt} (CLEAN).} Plain prose; no
+    detector fires. Demonstrates that the classifier does not
+    false-positive on benign content.
+
+  \item \textbf{\texttt{eicar.txt} (HIGH).} EICAR's SHA256 is not in
+    MalwareBazaar, so the Bloom-gated path returns negative. The MD5
+    fallback then hits ClamAV's
+    \texttt{Eicar-Test-Signature} entry in \texttt{md5\_only.json}.
+    Simultaneously, YARA-Forge's EICAR rule fires. Two evidence
+    records, one IDENTITY --- the classifier assigns
+    \texttt{tier=high}.
+
+  \item \textbf{\texttt{deeper.zip/eicar-buried.txt} (HIGH).} The same
+    EICAR signal reached through two layers of zip nesting. Proves the
+    recursive unpacker descends into nested archives correctly:
+    \texttt{outer.zip} is unpacked, then \texttt{deeper.zip} is found
+    inside the result and unpacked again. The displayed path comes for
+    free --- because each nested zip is replaced \emph{in place} by a
+    same-named directory, the existing \texttt{rewrite\_path} produces
+    the natural three-segment path with no extra plumbing.
+
+  \item \textbf{\texttt{locked.zip} (SUSPICIOUS).} A password-protected
+    nested zip (ZipCrypto, password \texttt{infected}). The recursive
+    unpacker can read its directory listing through
+    \texttt{validate\_zip}, but \texttt{extract\_zip\_safely} fails to
+    decrypt; the unpacker catches the error and leaves the file in
+    place. The scanner then reads the encrypted bytes directly. The
+    structural ZIP header is dwarfed by the encrypted body, so Shannon
+    entropy comes in well above the 7.2 bits/byte threshold and
+    \texttt{entropy} emits an ANOMALY. One evidence record --- the
+    classifier assigns \texttt{tier=suspicious}. \emph{No signature
+    detector can ever hit this row} --- it is what the heuristic is
+    for.
+
+  \item \textbf{\texttt{payload.aes} (SUSPICIOUS).} 32\,KB of
+    incompressible bytes (a deterministic SHA-256-derived stream,
+    indistinguishable from real AES ciphertext to the entropy
+    detector). Same outcome and rationale as the locked zip, but
+    without the archive structure --- so this row isolates the
+    heuristic from the unpacker. Demonstrates that the entropy
+    detector is what flags encrypted or packed payloads, and that
+    signature lookup is structurally blind to random bytes.
+\end{enumerate}
+

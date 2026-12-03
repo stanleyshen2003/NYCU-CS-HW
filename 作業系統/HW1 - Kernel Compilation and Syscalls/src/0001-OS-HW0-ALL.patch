@@ -1,0 +1,263 @@
+From c5745ce53742294b9336c8b2c62a00b84b035f05 Mon Sep 17 00:00:00 2001
+From: stanleyshen2003 <stanley.shen2003@gmail.com>
+Date: Thu, 9 Oct 2025 16:23:16 +0000
+Subject: [PATCH] OS-HW0-ALL
+
+---
+ arch/riscv/kernel/Makefile        |   2 +
+ arch/riscv/kernel/revstr.c        |  50 +++++++++++
+ arch/riscv/kernel/tempbuf.c       | 132 ++++++++++++++++++++++++++++++
+ include/linux/syscalls.h          |   9 ++
+ include/uapi/asm-generic/unistd.h |   8 +-
+ 5 files changed, 199 insertions(+), 2 deletions(-)
+ create mode 100644 arch/riscv/kernel/revstr.c
+ create mode 100644 arch/riscv/kernel/tempbuf.c
+
+diff --git a/arch/riscv/kernel/Makefile b/arch/riscv/kernel/Makefile
+index db6e4b129..2cc70a878 100644
+--- a/arch/riscv/kernel/Makefile
++++ b/arch/riscv/kernel/Makefile
+@@ -88,3 +88,5 @@ obj-$(CONFIG_EFI)		+= efi.o
+ obj-$(CONFIG_COMPAT)		+= compat_syscall_table.o
+ obj-$(CONFIG_COMPAT)		+= compat_signal.o
+ obj-$(CONFIG_COMPAT)		+= compat_vdso/
++obj-y					+= revstr.o
++obj-y					+= tempbuf.o
+\ No newline at end of file
+diff --git a/arch/riscv/kernel/revstr.c b/arch/riscv/kernel/revstr.c
+new file mode 100644
+index 000000000..6dd346072
+--- /dev/null
++++ b/arch/riscv/kernel/revstr.c
+@@ -0,0 +1,50 @@
++#include <linux/kernel.h>
++#include <linux/syscalls.h>
++#include <linux/uaccess.h>
++#include <linux/string.h>
++
++
++SYSCALL_DEFINE2(revstr, char __user *, str, size_t, n)
++{
++    char *kernel_buf;
++    unsigned long status;
++
++    // allocate kernel buffer
++    kernel_buf = kmalloc(n + 1, GFP_KERNEL);
++    // return if kernel buf not successfully allocated
++    if (!kernel_buf)
++        return -ENOMEM;
++
++    // copy to user space
++    status = copy_from_user(kernel_buf, str, n);
++    if (status != 0) {
++        kfree(kernel_buf);
++        return -EFAULT;
++    }
++
++    // use kernel printk to print the original string
++    printk(KERN_INFO "The origin string: %s\n", kernel_buf);
++
++    // reverse the string
++    for (int i = 0; i < n / 2; i++) {
++        char tmp = kernel_buf[i];
++        kernel_buf[i] = kernel_buf[n - 1 - i];
++        kernel_buf[n - 1 - i] = tmp;
++    }
++
++    // terminate the string
++    kernel_buf[n] = '\0'; 
++
++    // use kernel printk to print the reversed string
++    printk(KERN_INFO "The reversed string: %s\n", kernel_buf);
++
++    // copy back to user space (no need to copy the terminating null character)
++    status = copy_to_user(str, kernel_buf, n);
++    if (status != 0) {
++        kfree(kernel_buf);
++        return -EFAULT;
++    }
++
++    kfree(kernel_buf);
++    return 0;
++}
+diff --git a/arch/riscv/kernel/tempbuf.c b/arch/riscv/kernel/tempbuf.c
+new file mode 100644
+index 000000000..12d60ac8c
+--- /dev/null
++++ b/arch/riscv/kernel/tempbuf.c
+@@ -0,0 +1,132 @@
++#include <linux/kernel.h>
++#include <linux/syscalls.h>
++#include <linux/slab.h>
++#include <linux/string.h>
++#include <linux/list.h>
++#include <linux/uaccess.h>
++
++// enum mode { PRINT, ADD, REMOVE }; is already defined in linux/syscalls.h
++
++// linked list is used for better performance when removing elements
++// list_head structure is used when creating linked lists
++// create a structure to hold each record
++struct record {
++    char *data;
++    struct list_head list;
++};
++
++// declare the static list head
++static LIST_HEAD(tempbuf_list);
++
++SYSCALL_DEFINE3(tempbuf, enum mode, mode, void __user *, data, size_t, size)
++{
++    // structure for iterating through the list
++    struct record *rec, *tmp;
++    char *kernel_buf;
++    int copied_len = 0;
++    unsigned long status;
++
++    // required return value
++    if (data == NULL || size == 0)
++        return -EFAULT;
++
++    // allocate kernel buffer
++    kernel_buf = kmalloc(size + 1, GFP_KERNEL);
++    if (!kernel_buf)
++        return -ENOMEM;
++
++    if (mode == ADD || mode == REMOVE) {
++        // copy from user space if data need to be used
++        status = copy_from_user(kernel_buf, data, size);
++        if (status != 0) {
++            kfree(kernel_buf);
++            return -EFAULT;
++        }
++        // add terminating null character
++        kernel_buf[size] = '\0';
++    }
++
++    // functions
++    if (mode == ADD) {
++        rec = kmalloc(sizeof(*rec), GFP_KERNEL);
++        if (!rec) {
++            kfree(kernel_buf);
++            return -ENOMEM;
++        }
++
++        rec->data = kernel_buf;
++        // initialize the list head
++        INIT_LIST_HEAD(&rec->list);
++        // add the new record to the list tail
++        list_add_tail(&rec->list, &tempbuf_list);
++
++        // write to kernel log
++        printk(KERN_INFO "[tempbuf] Added: %s\n", rec->data);
++        return 0;
++    }
++    else if (mode == REMOVE) {
++        // for all records
++        list_for_each_entry_safe(rec, tmp, &tempbuf_list, list) {
++            // if found
++            if (strcmp(rec->data, kernel_buf) == 0) {
++                // remove from list, print kernel log, and free memory
++                list_del(&rec->list);
++                printk(KERN_INFO "[tempbuf] Removed: %s\n", rec->data);
++                kfree(rec->data);
++                kfree(rec);
++                kfree(kernel_buf);
++                return 0;
++            }
++        }
++        kfree(kernel_buf);
++        return -ENOENT;
++    }
++    else if (mode == PRINT) {
++        // intialize output buffer
++        char *out_buf;
++        size_t offset = 0;
++
++        out_buf = kmalloc(512, GFP_KERNEL);
++        if (!out_buf) {
++            kfree(kernel_buf);
++            return -ENOMEM;
++        }
++        memset(out_buf, 0, 512);
++
++        // for all records, concatenate them into the output buffer
++        list_for_each_entry(rec, &tempbuf_list, list) {
++            size_t len = strlen(rec->data);
++            if (offset > 0)
++                out_buf[offset++] = ' ';
++            memcpy(out_buf + offset, rec->data, len);
++            offset += len;
++        }
++
++        // print kernel buffer first
++        out_buf[offset] = '\0';
++        printk(KERN_INFO "[tempbuf] %s\n", out_buf);
++
++        // determine how many bytes to copy back
++        // always ensure the output is null-terminated
++        copied_len = min(offset, size - 1);
++        out_buf[copied_len] = '\0';
++
++        // copy min(offset+1, size) back (include '\0')
++        status = copy_to_user(data, out_buf, copied_len + 1);
++        if (status != 0) {
++            kfree(out_buf);
++            kfree(kernel_buf);
++            return -EFAULT;
++        }
++
++        kfree(out_buf);
++        kfree(kernel_buf);
++        // this excludes the terminating null character
++        return copied_len;
++    }
++
++    else {
++        kfree(kernel_buf);
++        return -EINVAL;
++    }
++}
+diff --git a/include/linux/syscalls.h b/include/linux/syscalls.h
+index a34b0f9a9..202c24bac 100644
+--- a/include/linux/syscalls.h
++++ b/include/linux/syscalls.h
+@@ -1276,6 +1276,15 @@ asmlinkage long sys_old_mmap(struct mmap_arg_struct __user *arg);
+  */
+ asmlinkage long sys_ni_syscall(void);
+ 
++asmlinkage long sys_revstr(char __user *str, size_t len);
++
++enum mode {
++	PRINT,
++	ADD,
++	REMOVE
++};
++
++asmlinkage long sys_tempbuf(enum mode mode, void __user *buf, size_t len);
+ #endif /* CONFIG_ARCH_HAS_SYSCALL_WRAPPER */
+ 
+ 
+diff --git a/include/uapi/asm-generic/unistd.h b/include/uapi/asm-generic/unistd.h
+index 45fa180cc..2be01d4f8 100644
+--- a/include/uapi/asm-generic/unistd.h
++++ b/include/uapi/asm-generic/unistd.h
+@@ -886,9 +886,13 @@ __SYSCALL(__NR_futex_waitv, sys_futex_waitv)
+ #define __NR_set_mempolicy_home_node 450
+ __SYSCALL(__NR_set_mempolicy_home_node, sys_set_mempolicy_home_node)
+ 
++// #undef __NR_syscalls
++#define __NR_revstr 451
++__SYSCALL(__NR_revstr, sys_revstr)
++#define __NR_tempbuf 452
++__SYSCALL(__NR_tempbuf, sys_tempbuf)
+ #undef __NR_syscalls
+-#define __NR_syscalls 451
+-
++#define __NR_syscalls 453
+ /*
+  * 32 bit systems traditionally used different
+  * syscalls for off_t and loff_t arguments, while
+-- 
+2.43.0
+

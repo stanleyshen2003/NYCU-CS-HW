@@ -1,0 +1,80 @@
+\begin{figure}[!b]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.4cm]
+
+  % === Top layers ===
+  \node[box=15cm, fill=blue!8, minimum height=0.9cm] (fe)
+    {\textbf{Next.js Frontend}\\[2pt]
+     Scan UI \,$\cdot$\, real-time NDJSON feed \,$\cdot$\, scan history};
+  \node[box=15cm, fill=green!8, minimum height=0.9cm, below=of fe] (be)
+    {\textbf{Python FastAPI Backend}\\[2pt]
+     \texttt{POST /scan} \,$\cdot$\, \texttt{POST /scan/upload}
+     \,$\cdot$\, \texttt{GET /scans} \,$\cdot$\, SQLite};
+  \draw[arrow] (fe) -- node[right, label] {HTTP / NDJSON} (be);
+
+  % === Scanner Engine container ===
+  \node[box=15cm, minimum height=6.8cm, fill=orange!6,
+        below=of be] (engine) {};
+  \node[font=\small\bfseries, anchor=north] at (engine.north)
+    {Scanner Engine};
+  \draw[arrow] (be) -- (engine.north);
+
+  % === Gate + Read (centered) ===
+  \node[smallbox, text width=2.5cm, below=0.4cm of engine.north] (gate)
+    {Size gate\\[-1pt]{\scriptsize $>$256\,MB $\to$ skip}};
+  \node[smallbox, text width=2.5cm, below=0.3cm of gate] (read)
+    {Read file bytes\\[-1pt]{\scriptsize single I/O pass}};
+  \draw[arrow] (gate) -- (read);
+
+  % === Fan-out: bracket shape with arrows at tips ===
+  \coordinate (fanC) at ([yshift=-0.35cm]read.south);
+
+  % 6 detectors
+  \foreach \name/\lbl/\kind/\col/\xo in {%
+    d1/signature\_db/IDENTITY/red!8/-6.25,
+    d2/pattern\_db/CONTENT/red!8/-3.75,
+    d3/yara/CONTENT/red!8/-1.25,
+    d4/tlsh/SIMILARITY/red!8/1.25,
+    d5/entropy/ANOMALY/yellow!15/3.75,
+    d6/pe\_anomaly/ANOMALY/yellow!15/6.25%
+  } {
+    \node[smallbox, fill=\col, text width=2cm, minimum height=0.9cm] (\name)
+      at ([xshift=\xo cm, yshift=-0.8cm]fanC)
+      {{\scriptsize\texttt{\lbl}}\\[-2pt]{\scriptsize \kind}};
+  }
+
+  % Fan-out bus line + drops
+  \draw[thick] ([xshift=-6.25cm]fanC) -- ([xshift=6.25cm]fanC);
+  \draw[thick] (read.south) -- (fanC);
+  \foreach \xo in {-6.25,-3.75,-1.25,1.25,3.75,6.25} {
+    \draw[arrow] ([xshift=\xo cm]fanC) -- ++(0,-0.35);
+  }
+
+  % === Fan-in ===
+  \path (d1.south) ++(0,-0.3) coordinate (finRef);
+  \coordinate (finC) at (0,0 |- finRef);
+  \draw[thick] ([xshift=-6.25cm]finC) -- ([xshift=6.25cm]finC);
+  \foreach \d in {d1,d2,d3,d4,d5,d6} {
+    \draw[thick] (\d.south) -- (\d.south |- finC);
+  }
+
+  % === Aggregator + Classifier ===
+  \node[smallbox, text width=3.5cm, anchor=north] (agg)
+    at ([yshift=-0.35cm]finC) {Evidence aggregator};
+  \node[smallbox, text width=3.5cm, fill=purple!10,
+        below=0.3cm of agg] (cls)
+    {Tier classifier\\[-1pt]
+     {\scriptsize high $|$ suspicious $|$ clean $|$ skipped}};
+  \draw[arrow] (finC) -- (agg);
+  \draw[arrow] (agg) -- (cls);
+
+  % === Output ===
+  \draw[arrow] (cls.south) -- ++(0,-0.35)
+    node[below, font=\scriptsize] {\texttt{ThreatResult} / NDJSON};
+
+\end{tikzpicture}%
+}
+\caption{High-level architecture of our scanner.}
+\label{fig:arch}
+\end{figure}

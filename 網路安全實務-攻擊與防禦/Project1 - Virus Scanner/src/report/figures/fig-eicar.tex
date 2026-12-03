@@ -1,0 +1,59 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    node distance=0.4cm and 0.5cm,
+    every node/.style={font=\footnotesize},
+    proc/.style={draw, rounded corners=2pt, minimum height=0.6cm,
+                 text width=3cm, align=center},
+    hit/.style={draw, rounded corners=2pt, fill=red!15,
+                minimum height=0.6cm, text width=3.2cm, align=center},
+    miss/.style={draw, rounded corners=2pt, fill=gray!12,
+                 minimum height=0.6cm, text width=3.2cm, align=center},
+  ]
+  % Left: signature_db path
+  \node[proc] (eicar) {\textbf{EICAR file}\\68 bytes};
+  \node[proc, below=0.5cm of eicar] (sha) {Compute SHA256 + MD5};
+  \node[miss, below=0.5cm of sha] (bloom)
+    {Bloom filter\\{\scriptsize SHA256 $\to$ miss}};
+  \node[hit, below=0.5cm of bloom] (md5hit)
+    {\texttt{md5\_index} lookup\\{\scriptsize MD5 $\to$ \textbf{hit!}}};
+  \node[hit, below=0.5cm of md5hit] (ev1)
+    {IDENTITY evidence\\{\scriptsize Eicar-Test-Signature}};
+
+  % Right: yara path
+  \node[proc, right=2cm of sha] (ybytes) {YARA scan bytes};
+  \node[hit, below=0.5cm of ybytes] (ymatch)
+    {Rule match\\{\scriptsize TRELLIX\_ARC\_Malw\_Eicar}};
+  \node[hit, below=0.5cm of ymatch] (ev2)
+    {CONTENT evidence\\{\scriptsize YARA-Forge Core}};
+
+  % Classifier
+  \node[draw, rounded corners=3pt, fill=purple!12,
+        minimum height=0.7cm, text width=3cm, align=center,
+        below=0.8cm of $(ev1)!0.5!(ev2)$] (tier)
+    {\textbf{tier = HIGH}\\{\scriptsize IDENTITY short-circuit}};
+
+  % Arrows
+  \draw[arrow] (eicar) -- (sha);
+  \draw[arrow] (sha)   -- (bloom);
+  \draw[arrow] (bloom) -- node[right, label] {fallback} (md5hit);
+  \draw[arrow] (md5hit) -- (ev1);
+  \draw[arrow] (eicar.east) -- ++(1,0) |- (ybytes);
+  \draw[arrow] (ybytes) -- (ymatch);
+  \draw[arrow] (ymatch) -- (ev2);
+  \draw[arrow] (ev1) |- (tier);
+  \draw[arrow] (ev2) |- (tier);
+
+  % Labels
+  \node[font=\footnotesize\bfseries, above=0.1cm of sha]
+    {\texttt{signature\_db}};
+  \node[font=\footnotesize\bfseries, above=0.1cm of ybytes]
+    {\texttt{yara}};
+\end{tikzpicture}
+\caption{EICAR detection path. The SHA256 Bloom filter misses (EICAR
+is a test file, not in MalwareBazaar), but the MD5 fallback path finds
+it in ClamAV's \texttt{main.hdb}. Simultaneously, YARA-Forge's EICAR
+rule fires. The classifier sees IDENTITY evidence and assigns
+\texttt{tier=high}.}
+\label{fig:eicar}
+\end{figure}

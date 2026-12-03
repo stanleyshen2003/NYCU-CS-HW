@@ -1,0 +1,8 @@
+# latexmk build artifacts (PDF is the deliverable; keep .tex + figures + PDF)
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz

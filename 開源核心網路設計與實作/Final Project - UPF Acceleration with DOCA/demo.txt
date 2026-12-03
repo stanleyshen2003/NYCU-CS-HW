@@ -1,0 +1,2 @@
+1. Check the README.md in the src folder
+2. Demo video is provided

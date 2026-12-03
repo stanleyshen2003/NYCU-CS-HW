@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+wheels/
+.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# uv
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node/Next.js
+node_modules/
+.next/
+.env.local
+.env.*.local
+dist/
+build/
+
+# OS
+.DS_Store
+.env
+
+# Sentinel signature DB build artifacts (large, regeneratable)
+backend/data/raw/
+backend/data/sigdb/
+
+# Sentinel runtime database (recreated on startup)
+backend/sentinel.db
+
+
+.playwright*

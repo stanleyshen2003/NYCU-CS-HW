@@ -125,6 +125,22 @@ This repo contains all hw for courses in NYCU CS.
     <td align=center>蔡孟勳</td>
     <td align=center>A+</td>
   </tr>
+  <tr>
+    <td align=center>114上</td>
+    <td>資科工碩</td>
+    <td>開源核心網路設計與實作</td>
+    <td align=center>3.00</td>
+    <td align=center>陳志成、陳毅</td>
+    <td align=center>A+</td>
+  </tr>
+  <tr>
+    <td align=center>114下</td>
+    <td>資科工碩</td>
+    <td>網際網路工程實務</td>
+    <td align=center>3.00</td>
+    <td align=center>曾建超</td>
+    <td align=center>A</td>
+  </tr>
 <tr><td colspan="6" align="center"><strong>🔐 資訊安全</strong></td></tr>
   <tr>
     <td align=center>111下</td>
@@ -132,6 +148,14 @@ This repo contains all hw for courses in NYCU CS.
     <td>密碼學概論</td>
     <td align=center>3.00</td>
     <td align=center>易志偉</td>
+    <td align=center>A+</td>
+  </tr>
+  <tr>
+    <td align=center>114下</td>
+    <td>資科工碩</td>
+    <td>網路安全實務-攻擊與防禦</td>
+    <td align=center>3.00</td>
+    <td align=center>吳育松</td>
     <td align=center>A+</td>
   </tr>
 <tr><td colspan="6" align="center"><strong>🖥️ 系統</strong></td></tr>
@@ -150,6 +174,14 @@ This repo contains all hw for courses in NYCU CS.
     <td align=center>3.00</td>
     <td align=center>蔡文錦</td>
     <td align=center>A-</td>
+  </tr>
+  <tr>
+    <td align=center>114上</td>
+    <td>資科工碩</td>
+    <td>作業系統</td>
+    <td align=center>3.00</td>
+    <td align=center>吳俊峯</td>
+    <td align=center>A+</td>
   </tr>
 <tr><td colspan="6" align="center"><strong>🔧 軟硬整合</strong></td></tr>
   <tr>
@@ -252,6 +284,10 @@ This repo contains all hw for courses in NYCU CS.
 │   ├── hw1
 │   ├── hw2
 │   └── short essay
+├── 作業系統
+│   ├── HW1 - Kernel Compilation and Syscalls
+│   ├── HW2 - Scheduling Policy Demonstration
+│   └── HW3 - System Information Kernel Module
 ├── 作業系統概論
 │   ├── HW1 - Process Forking
 │   ├── HW2 - CPU Scheduling
@@ -303,6 +339,11 @@ This repo contains all hw for courses in NYCU CS.
 │   ├── ML_hw2
 │   ├── ML_hw3
 │   └── ML_hw4
+├── 開源核心網路設計與實作
+│   ├── Final Project - UPF Acceleration with DOCA
+│   ├── Project1 - free5GC CTF
+│   ├── Project2 - UE-RM Monitoring Service
+│   └── Project3 - free5GC with Gthulhu
 ├── 機率
 │   ├── hw1
 │   ├── hw2
@@ -335,6 +376,17 @@ This repo contains all hw for courses in NYCU CS.
 │   ├── ccna_hw2
 │   ├── ccna_hw3
 │   └── ccna_hw4
+├── 網路安全實務-攻擊與防禦
+│   ├── HW1 - MCP for Binary Analysis
+│   ├── HW2 - TLS with Bidirectional Certificates
+│   ├── HW3 - Taint Analysis
+│   ├── HW4 - Web Traffic Sniffer
+│   ├── Project1 - Virus Scanner
+│   └── Project2 - Autonomous APT Agent
+├── 網際網路工程實務
+│   ├── HW1 - AS9916 IGP and BGP Policy
+│   ├── HW2 - Internet Routing Analysis
+│   └── HW3 - MPLS L3VPN and EVPN-VXLAN
 ├── 計算機系統管理
 │   ├── SA hw1
 │   ├── SA hw2

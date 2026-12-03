@@ -1,0 +1,118 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    every node/.style={font=\footnotesize},
+  ]
+  % Log-log plot: x = number of patterns, y = time per 1 MB (ms)
+  % x-axis: 10^1 to 10^5 (log scale), y-axis: 10^{-0.4} to 10^{3.8}
+  %
+  % Coordinate mapping:
+  %   x_cm = (log10(x) - 1) * 2.5    =>  10^1 -> 0,  10^5 -> 10
+  %   y_cm = (log10(y) + 0.5) * 1.5   =>  0.5 -> 0,   5000 -> ~6.6
+
+  \def\xscale{2.5}   % cm per decade on x
+  \def\yscale{1.5}   % cm per decade on y
+  \def\xoff{1}       % log10 offset (10^1 = origin)
+  \def\yoff{0.5}     % log10 offset
+
+  % Helper: convert (log10_x, log10_y) to plot coords
+  % pgfpoint version used in \draw
+
+  % --- Grid ---
+  \draw[black!20, thin]
+    \foreach \lx in {1,2,3,4,5} {
+      ({(\lx-\xoff)*\xscale}, 0) -- ({(\lx-\xoff)*\xscale}, {(3.7+\yoff)*\yscale})
+    }
+    \foreach \ly in {0,1,2,3} {
+      (0, {(\ly+\yoff)*\yscale}) -- ({(5-\xoff)*\xscale}, {(\ly+\yoff)*\yscale})
+    };
+
+  % --- Axes ---
+  \draw[thick] (0, 0) -- ({(5-\xoff)*\xscale}, 0);
+  \draw[thick] (0, 0) -- (0, {(3.7+\yoff)*\yscale});
+
+  % x tick labels
+  \foreach \lx/\lab in {1/$10^1$, 2/$10^2$, 3/$10^3$, 4/$10^4$, 5/$10^5$} {
+    \node[anchor=north, font=\scriptsize] at ({(\lx-\xoff)*\xscale}, -0.15) {\lab};
+  }
+  \node[font=\footnotesize] at ({2*\xscale}, -0.65) {Number of byte patterns to match};
+
+  % y tick labels
+  \foreach \ly/\lab in {
+    -0.301/$0.5$, 0/$1$, 0.699/$5$, 1/$10$, 1.699/$50$,
+    2/$10^2$, 2.699/$500$, 3/$10^3$, 3.653/$4{,}491$%
+  } {
+    \pgfmathsetmacro{\yy}{(\ly+\yoff)*\yscale}
+    \ifdim\yy pt>0pt
+      \ifdim\yy pt<6.3pt
+      \else
+        \node[anchor=east, font=\scriptsize] at (-0.15, \yy) {\lab};
+      \fi
+    \fi
+  }
+  % Only show select y labels
+  \foreach \ly/\lab in {-0.301/0.5, 0/1, 1/10, 2/$10^2$, 3/$10^3$} {
+    \pgfmathsetmacro{\yy}{(\ly+\yoff)*\yscale}
+    \node[anchor=east, font=\scriptsize] at (-0.15, \yy) {\lab};
+  }
+  \node[font=\footnotesize, rotate=90, anchor=south] at (-1.1, {1.5*\yscale})
+    {Time per 1\,MB scanned (ms, log scale)};
+
+  % --- Data: Naive bytes.find() = pattern_count * 0.05 ---
+  % Points: (10, 0.5), (100, 5), (1000, 50), (10000, 500), (89826, 4491.3)
+  % log10:  (1, -0.301), (2, 0.699), (3, 1.699), (4, 2.699), (4.953, 3.652)
+  \draw[red!55!orange, thick, line width=1.6pt]
+    ({(1-\xoff)*\xscale}, {(-0.301+\yoff)*\yscale}) --
+    ({(2-\xoff)*\xscale}, {(0.699+\yoff)*\yscale}) --
+    ({(3-\xoff)*\xscale}, {(1.699+\yoff)*\yscale}) --
+    ({(4-\xoff)*\xscale}, {(2.699+\yoff)*\yscale}) --
+    ({(4.953-\xoff)*\xscale}, {(3.652+\yoff)*\yscale});
+  \foreach \lx/\ly in {1/-0.301, 2/0.699, 3/1.699, 4/2.699, 4.953/3.652} {
+    \fill[red!55!orange]
+      ({(\lx-\xoff)*\xscale}, {(\ly+\yoff)*\yscale}) circle (3pt);
+  }
+
+  % --- Data: Aho-Corasick = constant 5 ms => log10(5) = 0.699 ---
+  \draw[teal!80!black, thick, line width=1.6pt]
+    ({(1-\xoff)*\xscale}, {(0.699+\yoff)*\yscale}) --
+    ({(4.953-\xoff)*\xscale}, {(0.699+\yoff)*\yscale});
+  \foreach \lx in {1, 2, 3, 4, 4.953} {
+    \fill[teal!80!black]
+      ({(\lx-\xoff)*\xscale}, {(0.699+\yoff)*\yscale})
+      +(-2.5pt,-2.5pt) rectangle +(2.5pt,2.5pt);
+  }
+
+  % --- Vertical dashed line at 89,826 ---
+  \draw[orange!70!yellow, thick, dashed, line width=1.2pt]
+    ({(4.953-\xoff)*\xscale}, 0) --
+    ({(4.953-\xoff)*\xscale}, {(3.7+\yoff)*\yscale});
+
+  % --- Label box for "our sigdb" ---
+  \node[draw=black!60, fill=yellow!30, rounded corners=2pt,
+        font=\scriptsize, align=center, line width=0.6pt]
+    at ({(4.953-\xoff)*\xscale + 0.05}, {(3.7+\yoff)*\yscale + 0.4})
+    {our sigdb\\89{,}826 patterns};
+
+  % --- Legend ---
+  \node[anchor=north west] at (0.3, {(3.5+\yoff)*\yscale}) {
+    \begin{tikzpicture}[baseline, every node/.style={font=\scriptsize}]
+      \draw[red!55!orange, thick, line width=1.4pt] (0,0.3) -- (0.6,0.3);
+      \fill[red!55!orange] (0.3,0.3) circle (2.5pt);
+      \node[anchor=west] at (0.7, 0.3)
+        {Naive: \texttt{bytes.find()} per pattern\; $\cdot$\;
+         $\mathcal{O}(n \cdot m)$};
+      \draw[teal!80!black, thick, line width=1.4pt] (0,-0.15) -- (0.6,-0.15);
+      \fill[teal!80!black] (0.15,-0.15) +(-2pt,-2pt) rectangle +(2pt,2pt);
+      \fill[teal!80!black] (0.45,-0.15) +(-2pt,-2pt) rectangle +(2pt,2pt);
+      \node[anchor=west] at (0.7, -0.15)
+        {Aho--Corasick automaton\; $\cdot$\;
+         $\mathcal{O}(n + m + z)$};
+    \end{tikzpicture}
+  };
+
+\end{tikzpicture}
+\caption{Per-MB scan cost vs.\ corpus size. Naive
+\texttt{bytes.find()} grows linearly with pattern count; Aho--Corasick
+is constant. At 89{,}826 patterns the gap is $\sim$1{,}000$\times$.}
+\label{fig:ac}
+\end{figure}

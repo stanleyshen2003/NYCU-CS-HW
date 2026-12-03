@@ -1,0 +1,13 @@
+% ===========================================================================
+\section{Conclusion}
+
+Our Sentinel Scanner combines six independent detectors, each backed by a
+data structure chosen for its specific access pattern. The Bloom-gated
+HashMap rejects clean files cheaply while preserving metadata on
+positives. The Aho--Corasick automaton matches 90\,K byte patterns in
+linear time. YARA's compiled bytecode cache enables sub-second cold
+start. A flat linear-scan reference set suits TLSH's non-metric distance
+function. Pure heuristics (entropy and PE anomaly) provide
+coverage where no signature exists. The classifier aggregates all
+evidence into a single tier, and the result is streamed to the frontend
+in real time.

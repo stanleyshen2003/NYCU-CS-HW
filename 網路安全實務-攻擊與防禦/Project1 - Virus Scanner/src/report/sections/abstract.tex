@@ -1,0 +1,18 @@
+\begin{abstract}
+We develop a multi-detector, signature-based malware scanner that
+combines six independent detection strategies --- exact-hash identity
+matching via Bloom-filtered HashMap, byte-pattern searching via
+Aho--Corasick automaton, YARA rule matching,
+TLSH locality-sensitive fuzzy hashing, Shannon entropy
+analysis, and PE-header anomaly detection --- to classify files into
+threat tiers. Our scanner ingests signatures entirely from public feeds
+(MalwareBazaar, ClamAV, YARA-Forge) at build time, scans each file in a
+single I/O pass, and streams results as NDJSON over a FastAPI backend to
+a real-time Next.js frontend. The signature database indexes
+approximately 1.09\,M SHA256 hashes, 89{,}826 byte patterns, and
+5{,}083 YARA rules using data structures chosen specifically for each
+detector's access pattern: a Bloom filter gates the
+hash lookup to reject the 99\,\% clean-file common case cheaply; an
+Aho--Corasick trie matches all byte patterns in $\mathcal{O}(n+m+z)$
+time; and a compiled YARA bytecode cache enables sub-second cold start.
+\end{abstract}

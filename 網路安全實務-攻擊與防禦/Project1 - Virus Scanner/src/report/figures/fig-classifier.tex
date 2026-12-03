@@ -1,0 +1,38 @@
+\begin{figure}[ht]
+\centering
+\scalebox{0.90}{%
+\begin{tikzpicture}[
+    node distance=0.5cm and 1.2cm,
+    every node/.style={font=\small},
+    decision/.style={diamond, draw, aspect=2.2, inner sep=1pt,
+                     align=center, font=\footnotesize},
+    result/.style={draw, rounded corners=3pt, fill=#1,
+                   minimum height=0.6cm, font=\small\bfseries},
+  ]
+  \node[decision] (skip) {skipped?};
+  \node[result=gray!20, right=1.5cm of skip] (rskip) {SKIPPED};
+  \draw[arrow] (skip) -- node[above, label] {yes} (rskip);
+
+  \node[decision, below=0.7cm of skip] (id) {IDENTITY\\evidence?};
+  \draw[arrow] (skip) -- node[left, label] {no} (id);
+  \node[result=red!20, right=1.5cm of id] (rhigh1) {HIGH};
+  \draw[arrow] (id) -- node[above, label] {yes} (rhigh1);
+
+  \node[decision, below=0.7cm of id] (two) {$\geq 2$\\evidence?};
+  \draw[arrow] (id) -- node[left, label] {no} (two);
+  \node[result=red!20, right=1.5cm of two] (rhigh2) {HIGH};
+  \draw[arrow] (two) -- node[above, label] {yes} (rhigh2);
+
+  \node[decision, below=0.7cm of two] (one) {$= 1$\\evidence?};
+  \draw[arrow] (two) -- node[left, label] {no} (one);
+  \node[result=yellow!30, right=1.5cm of one] (rsusp) {SUSPICIOUS};
+  \draw[arrow] (one) -- node[above, label] {yes} (rsusp);
+
+  \node[result=green!20, below=0.7cm of one] (rclean) {CLEAN};
+  \draw[arrow] (one) -- node[left, label] {no} (rclean);
+\end{tikzpicture}%
+}
+\caption{Tier classifier decision tree. The classifier evaluates
+conditions top-to-bottom; the first match determines the tier.}
+\label{fig:classifier}
+\end{figure}

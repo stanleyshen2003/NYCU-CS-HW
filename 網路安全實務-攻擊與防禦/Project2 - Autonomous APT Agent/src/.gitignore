@@ -1,0 +1,13 @@
+# Build artifacts (compiled by us during development)
+lab/EC/exploit
+lab/EC/triage
+lab/EC/grader.sh
+lab/IC/server_2_pie
+
+# Runtime / test outputs
+/shared/
+/tmp/
+
+# Editor
+*.swp
+*~

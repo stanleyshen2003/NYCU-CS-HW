@@ -1,0 +1,29 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.45cm, every node/.style={font=\small}]
+  \node[smallbox, text width=2.2cm] (input) {Input file};
+  \node[smallbox, text width=2.2cm, right=of input,
+        fill=orange!12] (size)  {Size gate};
+  \node[smallbox, text width=2.2cm, right=of size] (read)  {Read bytes};
+  \node[smallbox, text width=2.6cm, right=of read,
+        fill=red!8] (det)   {6 detectors};
+  \node[smallbox, text width=2.2cm, right=of det] (agg)   {Aggregate};
+  \node[smallbox, text width=2.2cm, right=of agg,
+        fill=purple!10] (cls) {Classify};
+
+  \draw[arrow] (input) -- (size);
+  \draw[arrow] (size)  -- (read);
+  \draw[arrow] (read)  -- (det);
+  \draw[arrow] (det)   -- (agg);
+  \draw[arrow] (agg)   -- (cls);
+
+  % skip path
+  \node[smallbox, text width=1.6cm, below=0.5cm of size,
+        fill=gray!15] (skip) {\texttt{skipped}};
+  \draw[arrow] (size) -- node[right, label] {$>$256\,MB} (skip);
+\end{tikzpicture}
+\caption{Per-file scan pipeline. Files exceeding 256\,MB are
+short-circuited to \texttt{tier=skipped}. All others pass through the
+full detector fan-out, evidence aggregation, and classification.}
+\label{fig:pipeline}
+\end{figure}

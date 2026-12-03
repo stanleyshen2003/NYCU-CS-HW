@@ -1,0 +1,100 @@
+% ===========================================================================
+\section{Detection Mechanisms}\label{sec:mechanisms}
+
+Each of the four signature-based detectors relies on a data structure
+chosen specifically for its access pattern. We also describe the two
+heuristic detectors briefly at the end of this section.
+
+\subsection{Bloom-filtered HashMap
+(\texttt{SignatureDB})}\label{sec:bloom}
+
+The SHA256 signatures (1.09\,M entries, 184\,MB) are stored in a
+HashMap for O(1) confirmed lookup. ClamAV's \texttt{main.hdb} also
+ships $\sim$20\,K MD5-only entries with no SHA256 column; these are
+kept in a separate lightweight dict. Because the MD5 set is small
+enough that a direct dict lookup is already sub-microsecond, no
+additional filter is applied. Figure~\ref{fig:lookup} shows the full
+lookup flow.
+
+\input{figures/fig-lookup-pipeline}
+
+\textbf{Bloom filter.}
+A Bloom filter \cite{bloom1970} is a compact bit-array structure that
+uses $k$ independent hash functions to map each element to $k$ bit
+positions. A membership query sets those $k$ bits and checks them: if
+any bit is 0 the element is \emph{definitely not} in the set; if all
+are 1 it is \emph{probably} present. This gives a guaranteed
+no-false-negative property at the cost of a tunable false-positive
+rate, making it ideal as a fast pre-filter in front of the large
+HashMap: a miss (the common case for clean files) exits immediately
+without ever touching the 184\,MB table.
+
+\textbf{Filter sizing.}
+A Bloom filter for $n$ elements at false-positive rate $p$ occupies
+$m = -n\ln p\,/\,(\ln 2)^2$ bits using $k = m/n \cdot \ln 2$ hash
+functions. For our $n = 2$\,M entries at $p = 1\,\%$, this gives
+$m \approx 19\,\text{bits/entry}$, or 2.3\,MB in practice --- less
+than 1.3\,\% of the HashMap it guards. Figure~\ref{fig:sizes}
+illustrates the size contrast.
+
+\input{figures/fig-artifact-sizes}
+
+\subsection{Aho--Corasick automaton
+(\texttt{PatternDB})}\label{sec:ac}
+
+Our byte-pattern detector asks: ``does this file contain any of the
+89{,}826 known-malicious byte fragments?'' The patterns are short hex
+byte sequences parsed from ClamAV \texttt{main.ndb} entries, each
+carrying a signature name.
+
+The naive approach --- calling \verb|bytes.find()| once per pattern per
+file --- is $\mathcal{O}(n \cdot m)$ and scales catastrophically at
+90\,K patterns. The chosen structure is the Aho--Corasick automaton
+\cite{ahocorasick1975}: a trie over all patterns augmented with failure
+links, enabling a single left-to-right scan over the file's bytes to
+find every match in $\mathcal{O}(n + m + z)$ time ($n$ = input length,
+$m$ = total pattern length, $z$ = match count).
+Figure~\ref{fig:ac} shows the scaling comparison.
+
+\input{figures/fig-pattern-matching}
+
+\subsection{Compiled YARA bytecode (\texttt{YaraRules})}
+
+YARA rules combine string fragments, regular expressions, and a
+\texttt{condition} clause in a domain-specific language. The indexing
+structure is YARA's own compiler --- we delegate to
+\texttt{yara-python}.
+
+At build time the entire YARA-Forge Core ruleset (5{,}083 rules) is
+compiled into a single binary cache (\texttt{yara\_rules.cache},
+20\,MB). On process start, \texttt{yara.load()} loads the binary instead
+of re-parsing 60\,MB of \texttt{.yar} source. This makes cold start
+sub-second.
+
+Each YARA match carries a full \texttt{meta} dict ($\sim$17 keys:
+\texttt{severity}, \texttt{score}, \texttt{description},
+\texttt{malware\_family}, etc.) that is forwarded into the evidence
+payload for downstream triage.
+
+\subsection{TLSH linear-scan reference set (\texttt{TLSHRef})}
+
+TLSH (Trend Micro Locality Sensitive Hash) \cite{tlsh} does not support
+exact lookup. Two files that are near-variants produce digests with small
+Hamming-style distance, but the distance function has no useful structure
+to index on --- there is no efficient way to answer ``find all digests
+within distance 70'' other than a linear scan.
+
+We accept the $\mathcal{O}(k)$ scan over $\sim$1.08\,M reference
+digests. The \texttt{tlsh.diff()} comparison is a fast
+bitwise/popcount operation ($\ll 1\,\mu\text{s}$ per pair), so a
+million-element scan completes well under a second per file.
+
+\subsection{Heuristic detectors (entropy and PE anomaly)}
+
+The \texttt{entropy} detector computes Shannon entropy over the file's
+byte distribution; values above 7.2 bits/byte indicate high randomness
+typical of packed or encrypted payloads. The \texttt{pe\_anomaly}
+detector parses PE headers via \texttt{pefile} and flags files with
+abnormal section counts ($\notin [1, 16]$), read-write-execute sections,
+or implausible \texttt{TimeDateStamp} values. Both are pure heuristics
+with no database backing.

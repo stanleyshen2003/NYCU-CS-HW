@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: mtls-server
+    ports:
+      - "4433:4433"
+      - "8000:8000"
+    networks:
+      - mtls-net
+    volumes:
+      - ./pki/certs:/certs:ro
+      - ./server:/config:ro
+    stdin_open: true
+    tty: true
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: mtls-client
+    networks:
+      - mtls-net
+    volumes:
+      - ./pki/certs:/certs:ro
+      - ./client:/scripts:ro
+      - ./capture:/capture:rw
+    depends_on:
+      - server
+    stdin_open: true
+    tty: true
+
+networks:
+  mtls-net:
+    driver: bridge

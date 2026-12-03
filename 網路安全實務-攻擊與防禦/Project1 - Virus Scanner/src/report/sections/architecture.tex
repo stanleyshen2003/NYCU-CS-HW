@@ -1,0 +1,60 @@
+% ===========================================================================
+\section{System Architecture}\label{sec:arch}
+
+Our scanner is structured as a three-layer system: a \textbf{Next.js
+frontend} providing the scan UI and real-time result feed, a
+\textbf{Python FastAPI backend} exposing scan endpoints and persisting
+history in SQLite, and a \textbf{scanner engine} that orchestrates
+detection and classification. Figure~\ref{fig:arch} illustrates the
+high-level architecture.
+
+\input{figures/fig-arch}
+
+\subsection{Scan pipeline}
+
+When a scan request arrives---via \texttt{POST /scan} for a local path
+or \texttt{POST /scan/upload} for a zip---the scanner walks the file
+tree and processes each file through the following pipeline: each file first passes a \textbf{size gate} --- files exceeding
+256\,MB are short-circuited to \texttt{tier=skipped}; all others have
+their bytes read and fanned out to the \textbf{six detectors} in
+parallel, whose results are \textbf{aggregated} into an evidence list and
+finally passed to the \textbf{classifier} to determine the threat tier.
+For uploads, the handler first validates and extracts the outer archive,
+then runs a recursive unpacker (\texttt{extract\_nested\_zips}) that
+replaces each nested \texttt{.zip} file with a directory of the same
+name --- so the scan walk descends transparently into archives of
+arbitrary depth.
+
+\subsection{Detectors}\label{sec:detectors}
+
+The six detectors fall into two categories. Four are
+\emph{signature-based}, consulting a persisted index in the signature
+database:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
+  \item \texttt{signature\_db} --- exact-hash identity (SHA256/MD5),
+    emits \texttt{IDENTITY} evidence.
+  \item \texttt{pattern\_db} --- byte-pattern content matching, emits
+    \texttt{CONTENT} evidence.
+  \item \texttt{yara} --- YARA rule matching, emits \texttt{CONTENT}
+    evidence.
+  \item \texttt{tlsh} --- fuzzy similarity via TLSH, emits
+    \texttt{SIMILARITY} evidence.
+\end{itemize}
+
+\noindent Two are \emph{pure heuristics} with no database backing:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.2em]
+  \item \texttt{entropy} --- Shannon entropy $> 7.2$ bits/byte $\to$
+    \texttt{ANOMALY} evidence.
+  \item \texttt{pe\_anomaly} --- PE structural checks (section count,
+    RWX flags, implausible timestamps) $\to$ \texttt{ANOMALY} evidence.
+\end{itemize}
+
+\subsection{Tier classification}\label{sec:classifier}
+
+The classifier is a single, deterministic function that maps the
+aggregated evidence list to one of four tiers.
+Figure~\ref{fig:classifier} shows the decision logic.
+
+\input{figures/fig-classifier}

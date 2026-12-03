@@ -1,0 +1,62 @@
+\documentclass[10pt,a4paper]{article}
+
+% =====================================================================
+% USENIX-style single-column conference paper
+% Compile with: pdflatex report.tex
+% =====================================================================
+
+% ---------- USENIX font: Times Roman ----------
+\usepackage{mathptmx}           % Times Roman, including math
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% ---------- USENIX single-column style ----------
+\usepackage{usenix-single}
+
+% ---------- additional packages ----------
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+
+\graphicspath{{figures/}}
+
+% ---------- TikZ styles ----------
+\tikzset{
+  box/.style={draw, rounded corners=2pt, minimum height=1.1cm,
+              text width=#1, align=center, font=\small},
+  box/.default=3.8cm,
+  smallbox/.style={draw, rounded corners=2pt, minimum height=0.7cm,
+                   align=center, font=\footnotesize},
+  dbbox/.style={draw, rounded corners=2pt, minimum height=0.7cm,
+                fill=black!8, align=center, font=\footnotesize},
+  arrow/.style={-{Stealth[length=5pt]}, thick},
+  dasharrow/.style={-{Stealth[length=5pt]}, thick, dashed},
+  label/.style={font=\scriptsize\itshape, text=black!60},
+}
+
+% ---------- compact code excerpt block ----------
+\newenvironment{codebox}
+  {\par\medskip\noindent\begin{minipage}{\linewidth}\small\ttfamily}
+  {\end{minipage}\par\medskip}
+
+% ---------- title block ----------
+\title{NS Project 2: Sentinel Scanner}
+\author{314551054~\raisebox{-0.12em}{\includegraphics[height=0.95em]{figures/name.pdf}}}
+\date{}
+
+% ===========================================================================
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/architecture}
+\input{sections/mechanisms}
+\input{sections/sources}
+\input{sections/demonstration}
+\input{sections/conclusion}
+\input{sections/bibliography}
+
+\end{document}

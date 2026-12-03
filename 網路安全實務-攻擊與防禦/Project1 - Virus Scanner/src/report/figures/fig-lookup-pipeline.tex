@@ -1,0 +1,93 @@
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.5cm and 0.6cm,
+    every node/.style={font=\footnotesize},
+    hashbox/.style={draw, rounded corners=3pt, fill=yellow!25,
+                    minimum height=0.8cm, text width=1.6cm, align=center},
+    bloombox/.style={draw, rounded corners=3pt, fill=teal!50, text=white,
+                     minimum height=0.8cm, text width=2.4cm, align=center},
+    hmapbox/.style={draw, rounded corners=3pt, fill=teal!80!black, text=white,
+                    minimum height=0.8cm, text width=3.8cm, align=center},
+    md5box/.style={draw, rounded corners=3pt, fill=red!45!orange, text=white,
+                   minimum height=0.8cm, text width=5.2cm, align=center},
+    evidbox/.style={draw, rounded corners=3pt, fill=orange!35,
+                    minimum height=1.4cm, text width=2cm, align=center,
+                    line width=1pt},
+    inputbox/.style={draw, rounded corners=3pt, fill=black!12,
+                     minimum height=0.8cm, text width=1.8cm, align=center},
+  ]
+
+  % --- Input ---
+  \node[inputbox] (input) {file bytes\\[-1pt]{\scriptsize (read once)}};
+
+  % --- Top row: SHA256 path ---
+  \node[hashbox, above right=0.7cm and 0.8cm of input] (sha) {SHA256};
+  \node[bloombox, right=0.5cm of sha] (bloom)
+    {Bloom filter\\[-1pt]{\scriptsize 2.3\,MB $\cdot$ 1\,\% FP}};
+  \node[hmapbox, right=0.5cm of bloom] (hmap)
+    {HashMap \texttt{hashes.json}\\[-1pt]
+     {\scriptsize 1{,}088{,}901 entries $\cdot$ 183.9\,MB}};
+
+  % --- Bottom row: MD5 path ---
+  \node[hashbox, below right=0.7cm and 0.8cm of input] (md5) {MD5};
+  \node[md5box, right=0.5cm of md5] (md5idx)
+    {\texttt{md5\_index} (\texttt{md5\_only.json})\\[-1pt]
+     {\scriptsize 20{,}425 ClamAV + MalwareBazaar MD5s}};
+
+  % --- Evidence (right side, vertically centered between the two rows) ---
+  \coordinate (evmid) at ($(sha.east)!0.5!(md5.east)$);
+  \node[evidbox, anchor=west] (ev) at ([xshift=7.8cm]evmid)
+    {\textbf{Evidence}\\(IDENTITY)};
+
+  % --- Arrows: input fan-out ---
+  \draw[arrow] (input.east) -- ++(0.3,0) |- (sha.west);
+  \draw[arrow] (input.east) -- ++(0.3,0) |- (md5.west);
+
+  % --- Top row arrows ---
+  \draw[arrow] (sha) -- (bloom);
+  \draw[arrow] (bloom) -- node[above, font=\scriptsize\bfseries,
+    text=teal!70!black] {hit} (hmap);
+
+  % --- Bloom miss: exit upward to "no match" result ---
+  \node[draw, rounded corners=3pt, fill=gray!15, text=gray!60!black,
+        font=\scriptsize, minimum height=0.6cm, text width=2cm, align=center,
+        above=0.55cm of bloom] (nomatch) {no SHA256 match};
+  \draw[arrow, gray!70!black, thick]
+    (bloom.north) -- node[right, font=\scriptsize\bfseries,
+         text=gray!70!black] {miss} (nomatch.south);
+
+  % --- Bottom row arrow ---
+  \draw[arrow] (md5) -- (md5idx);
+
+  % --- Converging arrows to Evidence ---
+  \draw[arrow, teal!80!black] (hmap.east) -| (ev.north)
+    node[pos=0.3, above, font=\scriptsize\bfseries,
+         text=teal!80!black] {hit};
+  \draw[arrow, red!55!orange] (md5idx.east) -| (ev.south)
+    node[pos=0.3, below, font=\scriptsize\bfseries,
+         text=red!55!orange] {hit};
+
+  % --- Legend (centered below the diagram) ---
+  \coordinate (legendcenter) at ($(input.south west)!0.5!(ev.south east)$);
+  \node[anchor=north, inner sep=0pt, yshift=-0.5cm] at (legendcenter |- md5idx.south) {
+    \footnotesize
+    \begin{tabular}{@{}c@{\kern6pt}c@{\kern6pt}c@{\kern6pt}c@{\kern6pt}c@{}}
+      \tikz\fill[yellow!25] (0,0) rectangle (0.3,0.2); hash compute &
+      \tikz\fill[teal!50] (0,0) rectangle (0.3,0.2); Bloom probe &
+      \tikz\fill[teal!80!black] (0,0) rectangle (0.3,0.2); HashMap confirm &
+      \tikz\fill[red!45!orange] (0,0) rectangle (0.3,0.2); MD5 fallback &
+      \tikz\fill[orange!35] (0,0) rectangle (0.3,0.2); Evidence
+    \end{tabular}
+  };
+
+\end{tikzpicture}%
+}
+\caption{The \texttt{SignatureDB} lookup pipeline. The Bloom filter
+(\textasciitilde2.3\,MB, $\sim$1\,\% false-positive rate) rejects
+clean files immediately. A Bloom hit triggers the authoritative
+HashMap lookup. The MD5 fallback path covers ClamAV
+\texttt{main.hdb} entries that publish MD5 only.}
+\label{fig:lookup}
+\end{figure}

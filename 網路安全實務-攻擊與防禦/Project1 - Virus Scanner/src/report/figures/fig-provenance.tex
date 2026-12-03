@@ -1,0 +1,62 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    node distance=0.4cm and 0.8cm,
+    every node/.style={font=\footnotesize},
+    src/.style={draw, rounded corners=2pt, fill=blue!10,
+                minimum height=0.65cm, text width=2.8cm, align=center},
+    art/.style={draw, rounded corners=2pt, fill=black!8,
+                minimum height=0.65cm, text width=2.8cm, align=center},
+    det/.style={draw, rounded corners=2pt, fill=red!10,
+                minimum height=0.65cm, text width=2.8cm, align=center},
+  ]
+  % Sources
+  \node[src] (mb) {MalwareBazaar\\[-1pt]{\scriptsize SHA256, MD5, TLSH}};
+  \node[src, below=of mb] (hdb) {ClamAV \texttt{main.hdb}\\[-1pt]{\scriptsize MD5 only}};
+  \node[src, below=of hdb] (ndb) {ClamAV \texttt{main.ndb}\\[-1pt]{\scriptsize byte patterns}};
+  \node[src, below=of ndb] (yf) {YARA-Forge Core\\[-1pt]{\scriptsize YARA rules}};
+
+  % Artifacts
+  \node[art, right=1.2cm of mb] (hj) {\texttt{hashes.json}\\+\,\texttt{hashes.bloom}};
+  \node[art, below=of hj] (md5) {\texttt{md5\_only.json}};
+  \node[art, below=of md5] (tlr) {\texttt{tlsh\_ref.json}};
+  \node[art, below=of tlr] (pj) {\texttt{patterns.json}};
+  \node[art, below=of pj] (yc) {\texttt{yara\_rules.cache}};
+
+  % Detectors
+  \node[det, right=1.2cm of hj, yshift=-0.35cm] (dsig)
+    {\texttt{signature\_db}\\[-1pt]{\scriptsize Bloom+HashMap+MD5}};
+  \node[det, right=1.2cm of tlr] (dtlsh)
+    {\texttt{tlsh}\\[-1pt]{\scriptsize linear scan}};
+  \node[det, right=1.2cm of pj] (dpat)
+    {\texttt{pattern\_db}\\[-1pt]{\scriptsize Aho--Corasick}};
+  \node[det, right=1.2cm of yc] (dyara)
+    {\texttt{yara}\\[-1pt]{\scriptsize compiled rules}};
+
+  % Arrows: source -> artifact
+  \draw[arrow] (mb)  -- (hj);
+  \draw[arrow] (mb.east)  -- ++(0.3,0) |- (tlr.west);
+  \draw[arrow] (hdb) -- (md5);
+  \draw[arrow] (ndb) -- (pj);
+  \draw[arrow] (yf)  -- (yc);
+
+  % Arrows: artifact -> detector
+  \draw[arrow] (hj)  -- (dsig);
+  \draw[arrow] (md5.east) -- ++(0.3,0) |- (dsig);
+  \draw[arrow] (tlr) -- (dtlsh);
+  \draw[arrow] (pj)  -- (dpat);
+  \draw[arrow] (yc)  -- (dyara);
+
+  % Column labels
+  \node[font=\footnotesize\bfseries, above=0.15cm of mb]
+    {Public Feeds};
+  \node[font=\footnotesize\bfseries, above=0.15cm of hj]
+    {Artifacts};
+  \node[font=\footnotesize\bfseries, above=0.15cm of dsig]
+    {Detectors};
+\end{tikzpicture}
+\caption{Data provenance: public feeds are fetched, indexed into local
+artifacts, and loaded by their respective detectors at process start.
+No signature data is hardcoded in the repository.}
+\label{fig:provenance}
+\end{figure}

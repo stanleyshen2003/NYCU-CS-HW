@@ -1,0 +1,5 @@
+# MalwareBazaar Database Export sample (test fixture)
+# "first_seen_utc","sha256_hash","md5_hash","sha1_hash","reporter","file_name","file_type_guess","mime_type","signature","clamav_signature","vtpercent","imphash","ssdeep","tlsh"
+"2024-01-01 12:00:00","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","11111111111111111111111111111111","sha1xxx","tester","sample.bin","application/x-dosexec","application/x-dosexec","Test.Worm.A","","","","",""
+"2024-01-02 12:00:00","bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","22222222222222222222222222222222","sha1yyy","tester","sample2.bin","application/x-dosexec","application/x-dosexec","Test.Trojan.B","","","","",""
+"2024-01-03 12:00:00","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","33333333333333333333333333333333","sha1zzz","tester","sample3.bin","application/x-dosexec","application/x-dosexec","","","","","",""
